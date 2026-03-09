@@ -1,30 +1,43 @@
 import React, {useState} from "react";
 import ReactDOM from "react-dom/client";
-import playersData from "./Data.js";
+import * as service from "./service/Data.js";
 import AddPlayer from "./AddPlayer.jsx";
-import useLocalStorage from "./UseLocalStorage.js";
+import useLocalStorage from "./service/UseLocalStorage.js";
 import DeletePlayer from "./DeletePlayer.jsx";
 import SearchPlayer from "./SearchPlayer.jsx";
-
+import {ConfirmModal} from "./Modal.jsx";
 
 
 function Player (){
-    const [players,setPlayers] = useLocalStorage("players",playersData)
-    const [allPlayers] = useState(playersData)
+    const [players,setPlayers] = useLocalStorage("players",service.getAll());
+    const [showModal, setShowModal] = useState(false);
+    const [selectedPlayer, setSelectedPlayer] = useState(null)
+
+    const openModalDelete = (players) =>{
+        setSelectedPlayer(players);
+        setShowModal(true);
+    }
+
+    const confirmModalDelete = ()=>{
+        if (!selectedPlayer) return;
+        handleDelete(selectedPlayer.code)
+        setShowModal(false)
+        setSelectedPlayer(null)
+    }
 
     const handleAdd = (newPlayer) => {
         setPlayers(players => [...players, newPlayer]);
+        // setPlayers(service.addPlayer(newPlayer));
+        // console.log(service.getAll())
     };
 
     const handleDelete = (code)=>{
         setPlayers(prev => prev.filter(p=>p.code!==code));
+        // setPlayers(service.deleteByCode(code));
     }
 
     const handleSearch = (name) =>{
-        const result = allPlayers.filter(p =>
-            p.name.toLowerCase().includes(name.toLowerCase())
-        )
-        setPlayers(result)
+        setPlayers(service.searchPlayer(name))
     }
 
     return (
@@ -53,7 +66,7 @@ function Player (){
                         <td>{p.value}</td>
                         <td>{p.position}</td>
                         <td>
-                            <DeletePlayer onDelete={handleDelete}
+                            <DeletePlayer onDelete={openModalDelete}
                             player = {p}
                             />
                         </td>
@@ -64,6 +77,14 @@ function Player (){
             </table>
 
             <AddPlayer onAdd={handleAdd}/>
+
+            <ConfirmModal
+                show={showModal}
+                message={`Bạn có chắc muốn xóa ${selectedPlayer?.name}?`}
+                onConfirm={confirmModalDelete}
+                onCancel={() => setShowModal(false)}
+            />
+
 
         </div>
     )
